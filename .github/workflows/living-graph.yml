@@ -1,0 +1,39 @@
+name: Update living graph
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # daily, about 3:17 am in Omaha (4:17 am in summer)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/living_graph.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: living-graph
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Redraw the graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/living_graph.py "$GITHUB_REPOSITORY_OWNER" living-graph.svg
+
+      - name: Commit if it changed
+        run: |
+          git add living-graph.svg
+          if git diff --cached --quiet; then
+            echo "No change today"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update living graph"
+          git push
